@@ -9,6 +9,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: resolve(import.meta.dirname, 'index.html'),
+        metodologia: resolve(import.meta.dirname, 'metodologia.html'),
       },
     },
   },
