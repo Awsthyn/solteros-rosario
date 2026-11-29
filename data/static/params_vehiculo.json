@@ -1,0 +1,40 @@
+{
+  "metodo": "engho_quintil",
+  "p_auto": [
+    {
+      "p": 0.3013,
+      "se": 0.0171,
+      "n": 1089
+    },
+    {
+      "p": 0.3994,
+      "se": 0.0207,
+      "n": 1087
+    },
+    {
+      "p": 0.5243,
+      "se": 0.023,
+      "n": 979
+    },
+    {
+      "p": 0.6086,
+      "se": 0.0215,
+      "n": 1079
+    },
+    {
+      "p": 0.7015,
+      "se": 0.0216,
+      "n": 1077
+    }
+  ],
+  "p_auto_fijo": null,
+  "p_modelo_2016": {
+    "p": 0.3283,
+    "min": 0.2783,
+    "max": 0.3783
+  },
+  "fuentes": [
+    "INDEC, ENGHo 2017-18, base de hogares (propauto) y réplicas bootstrap, región Pampeana, por quintil regional de ingreso per cápita (qinpch_r)",
+    "AFAC, Flota vehicular circulante en Argentina 2025 (abril 2026): vehículos 2016-2020 (18,99%) + 2021-2025 (13,84%)"
+  ]
+}

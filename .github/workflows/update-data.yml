@@ -1,0 +1,64 @@
+name: Actualizar datos
+
+on:
+  schedule:
+    - cron: "0 12 20 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: update-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: pipeline/requirements.txt
+      - run: pip install -r pipeline/requirements.txt
+      - name: Tests unitarios del pipeline
+        working-directory: pipeline
+        run: python -m pytest -q
+      - name: Generar data.json (falla en rojo si alguna descarga falla)
+        run: python pipeline/build_data.py --cache-dir .cache/eph
+      - name: Test de integración contra las fuentes reales (marcado network)
+        working-directory: pipeline
+        env:
+          EPH_CACHE_DIR: ${{ github.workspace }}/.cache/eph
+        run: python -m pytest -q -m network
+      - name: Commit si cambiaron los datos
+        id: commit
+        run: |
+          # "generado" cambia en cada corrida; solo se commitea si cambió algo más.
+          if git cat-file -e HEAD:web/public/data/data.json 2>/dev/null; then
+            git show HEAD:web/public/data/data.json > /tmp/anterior.json
+            if python -c "import json,sys; a=json.load(open('/tmp/anterior.json',encoding='utf-8')); b=json.load(open('web/public/data/data.json',encoding='utf-8')); a.pop('generado',None); b.pop('generado',None); sys.exit(0 if a==b else 1)"; then
+              echo "Sin cambios en los datos."
+              echo "changed=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
+          MES=$(python -c "import json; print(json.load(open('web/public/data/data.json',encoding='utf-8'))['ipc']['ultimo_mes'])")
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add web/public/data/data.json
+          git commit -m "data: actualización ${MES}"
+          git push origin HEAD:main
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+      # Un push hecho con GITHUB_TOKEN no dispara otros workflows, así que el deploy se lanza explícitamente.
+      - name: Lanzar el deploy
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy.yml --ref main
