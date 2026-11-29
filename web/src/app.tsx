@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'preact/hooks';
+import { Compartir } from './components/Compartir';
 import { Filtros } from './components/Filtros';
 import { Resultado } from './components/Resultado';
 import { cargarData } from './lib/data';
@@ -53,7 +54,10 @@ export function App() {
       )}
       {estado.tipo === 'listo' && (
         <div class="layout">
-          <Resultado resultado={estado.resultado} filtros={estado.filtros} data={estado.data} />
+          <div>
+            <Resultado resultado={estado.resultado} filtros={estado.filtros} data={estado.data} />
+            <Compartir resultado={estado.resultado} filtros={estado.filtros} data={estado.data} />
+          </div>
           <Filtros filtros={estado.filtros} data={estado.data} onChange={(f) => setEstado(calcular(estado.data, f))} />
         </div>
       )}
