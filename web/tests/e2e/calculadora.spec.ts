@@ -13,8 +13,9 @@ test('carga con valores por defecto, muestra número, IC y etiqueta; cambiar la 
   await expect(page.getByTestId('ic90')).toHaveText(/^entre \d[\d.]* y \d[\d.]*$/);
   await expect(page.getByText('¿Por qué un rango?')).toBeVisible();
   await expect(page.getByTestId('pct')).toContainText('%');
-  await expect(page.getByTestId('casos')).toContainText('personas encuestadas que cumplen todo');
-  await expect(page.getByTestId('casos')).toContainText('departamento Rosario');
+  await expect(page.getByTestId('casos')).toHaveText(/^Departamento Rosario, población 2022$/);
+  await expect(page.getByTestId('resultado')).not.toContainText('personas encuestadas');
+  await expect(page.getByTestId('autoria')).toHaveText('Hecho por Agustín Wagner');
   // con los datos reales de 2024-T3..2026-T2 el default tiene ~10 casos y cv ≈ 0,46
   await expect(page.getByTestId('poco-preciso')).toContainText('Número muy aproximado');
   expect(page.url()).toContain('edad=30-45');
@@ -84,4 +85,19 @@ test('en celular, al bajar a los filtros aparece una barrita fija con el mismo t
   await expect(mini).toContainText((await titular.textContent())!);
   await page.locator('input[name="sinAltura"]').check();
   await expect(mini).toContainText((await titular.textContent())!);
+});
+
+test('la aclaración de competencia se ve siempre; con los defaults es "muy alta" y baja al quitar filtros "buenos"', async ({ page }) => {
+  // protects=el aviso de competencia está siempre en pantalla y su nivel baja cuando se sacan requisitos;
+  // fails_when=no se renderiza con algún filtro, o no cambia de nivel al quitar altura e ingreso;
+  // no_claim=no prueba todos los límites de nivel (los cubre textos.test.ts).
+  await page.goto("./");
+  const aviso = page.getByTestId("competencia");
+  await expect(aviso).toContainText("Competencia: muy alta");
+  await expect(aviso).toContainText("vas a competir con muchas otras mujeres");
+  await page.locator('input[name="sinAltura"]').check();
+  await expect(aviso).toContainText("Competencia: alta");
+  await page.locator('input[name="ingreso"]').fill("0");
+  await page.locator('input[name="ingreso"]').press("Tab");
+  await expect(aviso).toContainText("Competencia: media");
 });

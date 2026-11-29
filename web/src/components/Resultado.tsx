@@ -1,5 +1,5 @@
 import { formatEstimacion, formatNum, formatPct, redondear } from '../lib/format';
-import { EXPLICACION_RANGO, MUY_APROXIMADO, rango, sexoPlural, titular } from '../lib/textos';
+import { competencia, EXPLICACION_RANGO, MUY_APROXIMADO, rango, sexoPlural, titular } from '../lib/textos';
 import type { Data, Filtros, Resultado as R } from '../lib/types';
 
 interface Props {
@@ -31,6 +31,7 @@ export function Resultado({ resultado: r, filtros: f, data }: Props) {
   const plural = sexoPlural(f);
   const rg = rango(r);
   const hayRango = rg !== null;
+  const comp = competencia(f);
   return (
     <section class="resultado" aria-live="polite" data-testid="resultado">
       <p class="antetitulo">Con todo lo que pediste, en Rosario hay</p>
@@ -71,6 +72,16 @@ export function Resultado({ resultado: r, filtros: f, data }: Props) {
         </div>
       )}
 
+      <div class="competencia" data-testid="competencia" data-nivel={comp.nivel}>
+        <div class="competencia-cabeza">
+          <strong>Competencia: {comp.nivel}</strong>
+          <span class="medidor" aria-hidden="true">
+            {[1, 2, 3, 4].map((i) => <span key={i} class={i <= comp.barras ? 'llena' : ''} />)}
+          </span>
+        </div>
+        <span>{comp.texto}</span>
+      </div>
+
       {r.pctPoblacion !== null && (
         <p class="pct" data-testid="pct">
           {r.unoDeCada !== null ? (
@@ -84,7 +95,7 @@ export function Resultado({ resultado: r, filtros: f, data }: Props) {
       )}
 
       <p class="casos" data-testid="casos">
-        Calculado con {formatNum(r.nCasos)} {r.nCasos === 1 ? 'persona encuestada' : 'personas encuestadas'} que cumplen todo · {data.censo.geografia}, población {data.censo.anio}
+        {data.censo.geografia.charAt(0).toUpperCase() + data.censo.geografia.slice(1)}, población {data.censo.anio}
       </p>
     </section>
   );

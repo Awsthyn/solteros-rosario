@@ -2,6 +2,7 @@
   "name": "solteros-rosario",
   "private": true,
   "version": "1.0.0",
+  "author": "Agustín Wagner",
   "type": "module",
   "scripts": {
     "dev": "vite",

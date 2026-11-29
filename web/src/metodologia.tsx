@@ -237,6 +237,7 @@ function Metodologia() {
       )}
       {!d && !error && <div class="skeleton" aria-busy="true"><div class="sk" /><div class="sk" /><div class="sk corta" /></div>}
       {d && <Pagina d={d} />}
+      <footer><p class="autoria" data-testid="autoria">Hecho por Agustín Wagner</p></footer>
     </main>
   );
 }

@@ -87,6 +87,7 @@ export function App() {
       <footer>
         <a href={`${import.meta.env.BASE_URL}metodologia.html`}>¿De dónde salen estos números?</a>
         {estado.tipo === 'listo' && <span> · Sueldos actualizados a {formatMes(estado.data.ipc.ultimo_mes)}</span>}
+        <p class="autoria" data-testid="autoria">Hecho por Agustín Wagner</p>
       </footer>
     </main>
   );

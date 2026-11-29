@@ -93,6 +93,18 @@ header h1, .metodologia h1 { margin: 0 0 8px; font-family: var(--titulos); font-
 .ojo { display: grid; gap: 2px; margin: 12px 0 0; padding: 12px 14px; border-radius: 14px; background: var(--aviso-fondo); color: var(--aviso); font-size: 0.95rem; }
 .ojo strong { font-size: 1rem; }
 .ojo strong::before { content: "⚠ "; }
+.competencia { display: grid; gap: 2px; margin: 12px 0 0; padding: 12px 14px; border-radius: 14px; background: var(--acento-suave); color: var(--texto); font-size: 0.95rem; }
+.competencia-cabeza { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.competencia strong { font-size: 1rem; color: var(--acento-texto); }
+.competencia strong::before { content: "👀 "; }
+.medidor { display: inline-flex; gap: 3px; align-items: flex-end; }
+.medidor span { width: 7px; border-radius: 2px; background: rgb(0 0 0 / 0.12); }
+.medidor span:nth-child(1) { height: 8px; }
+.medidor span:nth-child(2) { height: 12px; }
+.medidor span:nth-child(3) { height: 16px; }
+.medidor span:nth-child(4) { height: 20px; }
+.medidor span.llena { background: var(--acento); }
+@media (prefers-color-scheme: dark) { .medidor span { background: rgb(255 255 255 / 0.18); } }
 .pct { margin: 16px 0 0; font-size: 1.05rem; }
 .casos { margin: 14px 0 0; font-size: 0.85rem; color: var(--hero-suave); }
 
@@ -166,6 +178,7 @@ button.secundario { background: transparent; color: var(--acento-texto); }
 footer { margin-top: 36px; margin-bottom: 72px; color: var(--suave); font-size: 0.9rem; }
 @media (min-width: 880px) { footer { margin-bottom: 0; } }
 footer a { font-weight: 600; }
+.autoria { margin: 6px 0 0; }
 
 /* Metodología */
 .metodologia h2 { margin-top: 32px; font-family: var(--titulos); }
