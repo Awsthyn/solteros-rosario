@@ -36,13 +36,13 @@ export function Compartir({ resultado, filtros, data }: Props) {
 
   return (
     <section class="compartir" aria-label="Compartir">
-      <h2>Compartir</h2>
-      <a class="boton" data-testid="whatsapp" href={linkWhatsApp(resultado, filtros, urlActual())} target="_blank" rel="noopener noreferrer">
+      <h2>Mandáselo a alguien</h2>
+      <a class="boton whatsapp" data-testid="whatsapp" href={linkWhatsApp(resultado, filtros, urlActual())} target="_blank" rel="noopener noreferrer">
         WhatsApp
       </a>
-      <button type="button" class="secundario" data-testid="instagram" onClick={instagram}>Instagram (imagen)</button>
+      <button type="button" class="secundario" data-testid="instagram" onClick={instagram}>Historia de Instagram</button>
       {puedeCompartir && (
-        <button type="button" class="secundario" data-testid="compartir-nativo" onClick={compartir}>Compartir…</button>
+        <button type="button" class="secundario" data-testid="compartir-nativo" onClick={compartir}>Más opciones…</button>
       )}
       {aviso && <p class="aviso-descarga" role="status">{aviso}</p>}
     </section>

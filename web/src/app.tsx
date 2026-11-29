@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useState } from 'preact/hooks';
+import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
+import { MUY_APROXIMADO, sexoPlural, titular } from './lib/textos';
 import { Compartir } from './components/Compartir';
 import { Filtros } from './components/Filtros';
 import { Resultado } from './components/Resultado';
 import { cargarData } from './lib/data';
+import { formatMes } from './lib/format';
 import { estimate } from './lib/estimate';
 import { ingresoPorDefecto, parseFiltros, serializeFiltros } from './lib/url';
 import type { Data, Filtros as F, Resultado as R } from './lib/types';
@@ -33,11 +35,23 @@ export function App() {
 
   useEffect(cargar, [cargar]);
 
+  // En celular, cuando el resultado sale de pantalla (al bajar a los filtros), se muestra una barrita fija con el titular.
+  const refResultado = useRef<HTMLDivElement>(null);
+  const [resultadoVisible, setResultadoVisible] = useState(true);
+  useEffect(() => {
+    const el = refResultado.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(([e]) => setResultadoVisible(e.isIntersecting), { threshold: 0.15 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [estado.tipo]);
+
   return (
     <main class="app">
       <header>
+        <p class="eyebrow">Rosario · con datos del INDEC</p>
         <h1>¿Cuántos hay?</h1>
-        <p class="bajada">Cuántas personas de Rosario cumplen lo que buscás, según datos de INDEC y fuentes citadas.</p>
+        <p class="bajada">Elegí cómo es la persona que buscás y te decimos cuántas así hay en Rosario. Sin vueltas y con datos reales.</p>
       </header>
       {estado.tipo === 'cargando' && (
         <div class="skeleton" data-testid="skeleton" aria-busy="true" aria-label="Cargando datos">
@@ -55,15 +69,24 @@ export function App() {
       {estado.tipo === 'listo' && (
         <div class="layout">
           <div>
-            <Resultado resultado={estado.resultado} filtros={estado.filtros} data={estado.data} />
+            <div ref={refResultado}>
+              <Resultado resultado={estado.resultado} filtros={estado.filtros} data={estado.data} />
+            </div>
             <Compartir resultado={estado.resultado} filtros={estado.filtros} data={estado.data} />
           </div>
           <Filtros filtros={estado.filtros} data={estado.data} onChange={(f) => setEstado(calcular(estado.data, f))} />
         </div>
       )}
+      {estado.tipo === 'listo' && !resultadoVisible && (
+        <button type="button" class="mini" aria-hidden="true" tabIndex={-1} data-testid="mini"
+          onClick={() => refResultado.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+          <span class="mini-titular">{titular(estado.resultado)}</span> {sexoPlural(estado.filtros)} así
+          {estado.resultado.pocoPreciso && <span class="mini-ojo" title={MUY_APROXIMADO}>⚠</span>}
+        </button>
+      )}
       <footer>
-        <a href={`${import.meta.env.BASE_URL}metodologia.html`}>Metodología y fuentes</a>
-        {estado.tipo === 'listo' && <span> · Datos actualizados con IPC de {estado.data.ipc.ultimo_mes}</span>}
+        <a href={`${import.meta.env.BASE_URL}metodologia.html`}>¿De dónde salen estos números?</a>
+        {estado.tipo === 'listo' && <span> · Sueldos actualizados a {formatMes(estado.data.ipc.ultimo_mes)}</span>}
       </footer>
     </main>
   );
