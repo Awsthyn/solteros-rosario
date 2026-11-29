@@ -9,12 +9,14 @@ test('carga con valores por defecto, muestra número, IC y etiqueta; cambiar la 
   await page.goto('./');
   const numero = page.getByTestId('numero');
   await expect(numero).toHaveText(/^\d[\d.]*$|^menos de/);
-  await expect(page.getByTestId('ic90')).toContainText('Intervalo del 90%');
+  // el rango (IC 90%) es el titular: "entre A y B"
+  await expect(page.getByTestId('ic90')).toHaveText(/^entre \d[\d.]* y \d[\d.]*$/);
+  await expect(page.getByText('¿Por qué un rango?')).toBeVisible();
   await expect(page.getByTestId('pct')).toContainText('%');
-  await expect(page.getByTestId('casos')).toContainText('casos de la encuesta');
-  await expect(page.getByText('personas en el departamento Rosario')).toBeVisible();
+  await expect(page.getByTestId('casos')).toContainText('personas encuestadas que cumplen todo');
+  await expect(page.getByTestId('casos')).toContainText('departamento Rosario');
   // con los datos reales de 2024-T3..2026-T2 el default tiene ~10 casos y cv ≈ 0,46
-  await expect(page.getByTestId('poco-preciso')).toHaveText('Estimación poco precisa');
+  await expect(page.getByTestId('poco-preciso')).toContainText('Número muy aproximado');
   expect(page.url()).toContain('edad=30-45');
 
   const antes = await numero.textContent();
@@ -65,4 +67,21 @@ test('si falla la carga de data.json se ve el error y "Reintentar" recupera', as
   await expect(page.getByTestId('error')).toContainText('No pudimos cargar los datos');
   await page.getByRole('button', { name: 'Reintentar' }).click();
   await expect(page.getByTestId('numero')).toBeVisible();
+});
+
+test('en celular, al bajar a los filtros aparece una barrita fija con el mismo titular, y se actualiza al cambiar un filtro', async ({ page }) => {
+  // protects=en pantallas chicas el usuario ve el resultado mientras toca filtros que están debajo del resultado;
+  // fails_when=la barrita no aparece al sacar el resultado de pantalla, muestra otro texto que el titular, o no se actualiza;
+  // no_claim=no prueba que se oculte en escritorio (lo resuelve CSS con media query) ni la animación del scroll.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('./');
+  const titular = page.getByTestId('ic90');
+  await expect(titular).toBeVisible();
+  await expect(page.getByTestId('mini')).toHaveCount(0);
+  await page.locator('input[name="sinAltura"]').scrollIntoViewIfNeeded();
+  const mini = page.getByTestId('mini');
+  await expect(mini).toBeVisible();
+  await expect(mini).toContainText((await titular.textContent())!);
+  await page.locator('input[name="sinAltura"]').check();
+  await expect(mini).toContainText((await titular.textContent())!);
 });

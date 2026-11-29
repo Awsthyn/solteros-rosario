@@ -11,11 +11,12 @@ interface Props {
 
 const METODOLOGIA = `${import.meta.env.BASE_URL}metodologia.html`;
 
+/** Marca de dato que INDEC no mide: se estima con otra fuente. */
 function Supuesto({ ancla, texto }: { ancla: string; texto: string }) {
   return (
-    <a class="supuesto" href={`${METODOLOGIA}#${ancla}`} title={texto} aria-label={`Supuesto: ${texto}`} data-testid={`supuesto-${ancla}`}>
-      supuesto
-      <span class="tooltip" role="tooltip">{texto} Ver metodología.</span>
+    <a class="supuesto" href={`${METODOLOGIA}#${ancla}`} title={texto} aria-label={`Dato estimado: ${texto}`} data-testid={`supuesto-${ancla}`}>
+      dato estimado
+      <span class="tooltip" role="tooltip">{texto} Ver cómo lo calculamos.</span>
     </a>
   );
 }
@@ -24,7 +25,7 @@ function Campo({ titulo, extra, children }: { titulo: string; extra?: ComponentC
   return (
     <fieldset class="campo">
       <legend>
-        {titulo} {extra}
+        <span>{titulo}</span> {extra}
       </legend>
       {children}
     </fieldset>
@@ -46,12 +47,23 @@ function Opciones<T extends string>({ name, valor, opciones, onChange }: {
   );
 }
 
-const ORI_LABEL: Record<Orientacion, string> = { het: 'heterosexual', hom: 'homosexual', bi: 'bisexual' };
+const SI_IGUAL: ['1' | '0', string][] = [['1', 'sí'], ['0', 'me da igual']];
+const PRESETS_INGRESO = [1_000_000, 2_000_000, 3_000_000, 5_000_000];
+
+/** "$ 3 M" o "US$ 1.900" según la moneda elegida. */
+function etiquetaMonto(ars: number, moneda: F['moneda'], tasa: number): string {
+  if (moneda === 'usd') return `US$ ${formatNum(Math.round(arsAUsd(ars, tasa) / 100) * 100)}`;
+  return `$ ${formatNum(ars / 1_000_000)} M`;
+}
+
+const metros = (cm: number) => `${(cm / 100).toFixed(2).replace('.', ',')} m`;
 
 export function Filtros({ filtros: f, data, onChange }: Props) {
   const set = (cambio: Partial<F>) => onChange({ ...f, ...cambio });
   const tasa = data.usd.ars_por_usd;
   const montoMostrado = f.moneda === 'usd' ? Math.round(arsAUsd(f.ingreso, tasa)) : f.ingreso;
+  const oriLabel: Record<Orientacion, string> = { het: 'hetero', hom: f.sexo === 1 ? 'gay' : 'lesbiana', bi: 'bi' };
+  const pronombre = f.sexo === 1 ? 'él' : 'ella';
 
   const setEdad = (cual: 'edadMin' | 'edadMax', txt: string) => {
     const v = Number(txt);
@@ -73,17 +85,19 @@ export function Filtros({ filtros: f, data, onChange }: Props) {
 
   return (
     <form class="filtros" onSubmit={(e) => e.preventDefault()} aria-label="Filtros">
+      <h2>¿Cómo es la persona que buscás?</h2>
+
       <Campo titulo="Busco">
-        <Opciones name="sexo" valor={f.sexo === 1 ? 'v' : 'm'} opciones={[['v', 'varón'], ['m', 'mujer']]}
+        <Opciones name="sexo" valor={f.sexo === 1 ? 'v' : 'm'} opciones={[['v', 'un varón'], ['m', 'una mujer']]}
           onChange={(v) => set({ sexo: v === 'v' ? 1 : 2 })} />
       </Campo>
 
-      <Campo titulo="Orientación" extra={<Supuesto ancla="orientacion" texto={`Dato de ${data.orientacion.fuente}: INDEC no pregunta orientación sexual.`} />}>
+      <Campo titulo="Orientación" extra={<Supuesto ancla="orientacion" texto={`El INDEC no pregunta esto: usamos una encuesta de ${data.orientacion.fuente}.`} />}>
         <div class="opciones">
           {(['het', 'hom', 'bi'] as Orientacion[]).map((o) => (
             <label key={o} class={f.ori.includes(o) ? 'activa' : ''}>
               <input type="checkbox" name="ori" value={o} checked={f.ori.includes(o)} onChange={() => toggleOri(o)} />
-              {ORI_LABEL[o]}
+              {oriLabel[o]}
             </label>
           ))}
         </div>
@@ -92,64 +106,76 @@ export function Filtros({ filtros: f, data, onChange }: Props) {
       <Campo titulo="Edad">
         <div class="rango">
           <label>
-            de <input type="number" name="edadMin" min={EDAD_MIN} max={EDAD_MAX} value={f.edadMin}
+            entre <input type="number" name="edadMin" min={EDAD_MIN} max={EDAD_MAX} value={f.edadMin} inputMode="numeric"
               onChange={(e) => setEdad('edadMin', e.currentTarget.value)} />
           </label>
           <label>
-            a <input type="number" name="edadMax" min={EDAD_MIN} max={EDAD_MAX} value={f.edadMax}
+            y <input type="number" name="edadMax" min={EDAD_MIN} max={EDAD_MAX} value={f.edadMax} inputMode="numeric"
               onChange={(e) => setEdad('edadMax', e.currentTarget.value)} />
           </label>
           <span>años</span>
         </div>
       </Campo>
 
-      <Campo titulo="Pareja">
-        <Opciones name="pareja" valor={f.pareja} opciones={[['sin', 'sin pareja'], ['any', 'indistinto']]} onChange={(v) => set({ pareja: v })} />
+      <Campo titulo="¿Sin pareja?">
+        <Opciones name="pareja" valor={f.pareja} opciones={[['sin', 'sin pareja'], ['any', 'me da igual']]} onChange={(v) => set({ pareja: v })} />
       </Campo>
 
-      <Campo titulo="Ingreso neto mensual mínimo">
+      <Campo titulo="Que gane al menos (por mes, en mano)">
+        <div class="opciones">
+          <label class={f.ingreso === 0 ? 'activa' : ''}>
+            <input type="radio" name="presetIngreso" checked={f.ingreso === 0} onChange={() => set({ ingreso: 0 })} />
+            me da igual
+          </label>
+          {PRESETS_INGRESO.map((v) => (
+            <label key={v} class={f.ingreso === v ? 'activa' : ''}>
+              <input type="radio" name="presetIngreso" checked={f.ingreso === v} onChange={() => set({ ingreso: v })} />
+              {etiquetaMonto(v, f.moneda, tasa)}
+            </label>
+          ))}
+        </div>
         <div class="ingreso">
-          <input type="number" name="ingreso" min={0} step={f.moneda === 'usd' ? 100 : 100000} value={montoMostrado}
-            aria-label={`Ingreso mínimo en ${f.moneda === 'usd' ? 'dólares' : 'pesos'}`}
-            onChange={(e) => {
-              const v = Number(e.currentTarget.value);
-              if (!Number.isFinite(v) || v < 0) return;
-              set({ ingreso: f.moneda === 'usd' ? usdAArs(v, tasa) : Math.round(v) });
-            }} />
-          <Opciones name="moneda" valor={f.moneda} opciones={[['ars', 'ARS'], ['usd', 'USD']]} onChange={(v) => set({ moneda: v })} />
+          <label class="otro-monto">
+            otro monto:
+            <input type="number" name="ingreso" min={0} step={f.moneda === 'usd' ? 100 : 100000} value={montoMostrado} inputMode="numeric"
+              aria-label={`Ingreso mínimo en ${f.moneda === 'usd' ? 'dólares' : 'pesos'}`}
+              onChange={(e) => {
+                const v = Number(e.currentTarget.value);
+                if (!Number.isFinite(v) || v < 0) return;
+                set({ ingreso: f.moneda === 'usd' ? usdAArs(v, tasa) : Math.round(v) });
+              }} />
+          </label>
+          <Opciones name="moneda" valor={f.moneda} opciones={[['ars', 'pesos'], ['usd', 'dólares']]} onChange={(v) => set({ moneda: v })} />
         </div>
         <small>
-          {f.ingreso === 0 ? 'Sin filtro de ingreso (0 = sin filtro).' : `$ ${formatNum(f.ingreso)} de hoy`}
-          {' '}· Dólar oficial BCRA $ {formatNum(tasa)} ({data.usd.fecha})
+          {f.ingreso === 0 ? 'Sin importar cuánto gane.' : `$ ${formatNum(f.ingreso)} de hoy.`} Ajustamos los sueldos de la encuesta por inflación.
+          Dólar oficial: $ {formatNum(tasa)}.
         </small>
       </Campo>
 
-      <Campo titulo="Vivienda propia">
-        <Opciones name="vivienda" valor={f.vivienda ? '1' : '0'} opciones={[['1', 'sí'], ['0', 'indistinto']]} onChange={(v) => set({ vivienda: v === '1' })} />
+      <Campo titulo="Casa propia">
+        <Opciones name="vivienda" valor={f.vivienda ? '1' : '0'} opciones={SI_IGUAL} onChange={(v) => set({ vivienda: v === '1' })} />
       </Campo>
 
-      <Campo titulo="Auto o camioneta 2016+" extra={<Supuesto ancla="vehiculo" texto="INDEC no mide el auto por persona: se estima con la ENGHo 2017-18 y el parque automotor de AFAC." />}>
-        <Opciones name="auto" valor={f.auto ? '1' : '0'} opciones={[['1', 'sí'], ['0', 'indistinto']]} onChange={(v) => set({ auto: v === '1' })} />
+      <Campo titulo="Auto o camioneta 2016 o más nuevo" extra={<Supuesto ancla="vehiculo" texto="El INDEC no pregunta por el auto de cada persona: lo estimamos con otra encuesta del INDEC (ENGHo) y datos del parque automotor." />}>
+        <Opciones name="auto" valor={f.auto ? '1' : '0'} opciones={SI_IGUAL} onChange={(v) => set({ auto: v === '1' })} />
       </Campo>
 
-      <Campo titulo="Altura mínima" extra={<Supuesto ancla="altura" texto={`Altura medida de la ${data.altura.fuente}: ni el censo ni la EPH miden altura.`} />}>
-        <div class="rango">
-          <input type="number" name="altura" min={ALTURA_MIN} max={ALTURA_MAX} value={f.altura || ''} disabled={f.altura === 0}
-            aria-label="Altura mínima en centímetros"
-            onChange={(e) => {
-              const v = Number(e.currentTarget.value);
-              if (Number.isInteger(v) && v >= ALTURA_MIN && v <= ALTURA_MAX) set({ altura: v });
-            }} />
-          <span>cm</span>
-          <label>
+      <Campo titulo="Que mida al menos" extra={<Supuesto ancla="altura" texto="Ni el censo ni la EPH miden la altura: usamos mediciones de la Encuesta de Factores de Riesgo 2018 en Santa Fe." />}>
+        <div class="altura">
+          <input type="range" name="altura" min={ALTURA_MIN} max={ALTURA_MAX} step={1} value={f.altura || 170} disabled={f.altura === 0}
+            aria-label="Altura mínima en centímetros" aria-valuetext={metros(f.altura || 170)}
+            onInput={(e) => set({ altura: Number(e.currentTarget.value) })} />
+          <span class="altura-valor" aria-hidden="true">{f.altura === 0 ? '—' : metros(f.altura)}</span>
+          <label class="check">
             <input type="checkbox" name="sinAltura" checked={f.altura === 0} onChange={(e) => set({ altura: e.currentTarget.checked ? 0 : 180 })} />
-            sin filtro
+            me da igual
           </label>
         </div>
       </Campo>
 
       <Campo titulo="Hijos">
-        <Opciones name="hijos" valor={f.hijos} opciones={[['sin', 'sin hijos convivientes'], ['any', 'indistinto']]} onChange={(v) => set({ hijos: v })} />
+        <Opciones name="hijos" valor={f.hijos} opciones={[['sin', `sin hijos que vivan con ${pronombre}`], ['any', 'me da igual']]} onChange={(v) => set({ hijos: v })} />
       </Campo>
     </form>
   );
