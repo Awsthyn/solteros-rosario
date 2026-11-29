@@ -36,3 +36,50 @@ export const EXPLICACION_RANGO =
   'Los números salen de una encuesta, no de contar a todos. Por eso damos un mínimo y un máximo: 9 de cada 10 veces, el número real está ahí adentro.';
 
 export const MUY_APROXIMADO = 'Número muy aproximado';
+
+export type NivelCompetencia = 'baja' | 'media' | 'alta' | 'muy alta';
+
+export interface Competencia {
+  puntos: number; // 0..9
+  nivel: NivelCompetencia;
+  barras: 1 | 2 | 3 | 4;
+  texto: string;
+}
+
+/**
+ * Puntos por filtros "buenos" (lo que mucha gente también quiere):
+ * ingreso >0 / ≥ $3 M / ≥ $5 M → 1/2/3; altura >0 / ≥ 1,80 / ≥ 1,90 → 1/2/3; casa propia, auto y sin hijos → 1 c/u.
+ */
+export function puntosCompetencia(f: Filtros): number {
+  const ingreso = f.ingreso >= 5_000_000 ? 3 : f.ingreso >= 3_000_000 ? 2 : f.ingreso > 0 ? 1 : 0;
+  const altura = f.altura >= 190 ? 3 : f.altura >= 180 ? 2 : f.altura > 0 ? 1 : 0;
+  return ingreso + altura + (f.vivienda ? 1 : 0) + (f.auto ? 1 : 0) + (f.hijos === 'sin' ? 1 : 0);
+}
+
+/**
+ * Aclaración que se muestra siempre: no sos la única persona buscando, y cuantos más filtros "buenos",
+ * más gente compite por esas mismas personas. Niveles: 0–1 baja, 2–3 media, 4–6 alta, 7+ muy alta.
+ */
+export function competencia(f: Filtros): Competencia {
+  const puntos = puntosCompetencia(f);
+  const soloHetero = f.ori.length === 1 && f.ori[0] === 'het';
+  // quién más compite, con la concordancia ya resuelta
+  const r = !soloHetero
+    ? { otros: 'otras personas', muchos: 'muchas otras personas', interesados: 'interesadas' }
+    : f.sexo === 1
+      ? { otros: 'otras mujeres', muchos: 'muchas otras mujeres', interesados: 'interesadas' }
+      : { otros: 'otros varones', muchos: 'muchos otros varones', interesados: 'interesados' };
+  const b = f.sexo === 1
+    ? { mismos: 'estos mismos varones', buscados: 'de los más buscados' }
+    : { mismos: 'estas mismas mujeres', buscados: 'de las más buscadas' };
+  if (puntos <= 1) {
+    return { puntos, nivel: 'baja', barras: 1, texto: `No sos la única persona buscando: siempre hay ${r.otros} ${r.interesados} en ${b.mismos}.` };
+  }
+  if (puntos <= 3) {
+    return { puntos, nivel: 'media', barras: 2, texto: `Pedís cosas que mucha gente también quiere, así que estás compitiendo con ${r.otros} por ${b.mismos}.` };
+  }
+  if (puntos <= 6) {
+    return { puntos, nivel: 'alta', barras: 3, texto: `Cuantas más cosas "buenas" pedís, más competencia hay: ${r.muchos} buscan justo a ${b.mismos}.` };
+  }
+  return { puntos, nivel: 'muy alta', barras: 4, texto: `Pediste casi todo lo que todo el mundo quiere: ${b.mismos} son ${b.buscados} y vas a competir con ${r.muchos}.` };
+}
