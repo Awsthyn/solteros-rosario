@@ -35,7 +35,7 @@ export function App() {
 
   useEffect(cargar, [cargar]);
 
-  // En celular, cuando el resultado sale de pantalla (al bajar a los filtros), se muestra una barrita fija con el titular.
+  // En celular el resultado queda debajo de los filtros: mientras no está en pantalla, una barrita fija muestra el titular.
   const refResultado = useRef<HTMLDivElement>(null);
   const [resultadoVisible, setResultadoVisible] = useState(true);
   useEffect(() => {
@@ -68,13 +68,14 @@ export function App() {
       )}
       {estado.tipo === 'listo' && (
         <div class="layout">
-          <div>
-            <div ref={refResultado}>
+          {/* Primero los filtros (en celular, lo que se ve al entrar); el resultado después / a la derecha en escritorio. */}
+          <Filtros filtros={estado.filtros} data={estado.data} onChange={(f) => setEstado(calcular(estado.data, f))} />
+          <div class="columna-resultado">
+            <div ref={refResultado} id="resultado">
               <Resultado resultado={estado.resultado} filtros={estado.filtros} data={estado.data} />
             </div>
             <Compartir resultado={estado.resultado} filtros={estado.filtros} data={estado.data} />
           </div>
-          <Filtros filtros={estado.filtros} data={estado.data} onChange={(f) => setEstado(calcular(estado.data, f))} />
         </div>
       )}
       {estado.tipo === 'listo' && !resultadoVisible && (
@@ -82,6 +83,7 @@ export function App() {
           onClick={() => refResultado.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
           <span class="mini-titular">{titular(estado.resultado)}</span> {sexoPlural(estado.filtros)} así
           {estado.resultado.pocoPreciso && <span class="mini-ojo" title={MUY_APROXIMADO}>⚠</span>}
+          <span class="mini-ver">ver ↓</span>
         </button>
       )}
       <footer>

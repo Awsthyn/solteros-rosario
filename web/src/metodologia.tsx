@@ -237,6 +237,15 @@ function Metodologia() {
       )}
       {!d && !error && <div class="skeleton" aria-busy="true"><div class="sk" /><div class="sk" /><div class="sk corta" /></div>}
       {d && <Pagina d={d} />}
+      {typeof document !== 'undefined' && document.querySelector('script[data-cf-beacon]') && (
+        <section id="visitas">
+          <h2>Visitas al sitio</h2>
+          <p>
+            Contamos cuántas personas visitan el sitio con Cloudflare Web Analytics, que no usa cookies.
+            El cálculo del resultado se hace en tu navegador.
+          </p>
+        </section>
+      )}
       <footer><p class="autoria" data-testid="autoria">Hecho por Agustín Wagner</p></footer>
     </main>
   );
