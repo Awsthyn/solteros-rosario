@@ -93,14 +93,27 @@ Reproducir: `python pipeline/static_params.py altura ENFR2018_baseusuario.zip ba
 
 Reproducir: `python pipeline/static_params.py vehiculo engho2018_hogares.zip engho2018_replicas.zip`
 
-### Modelo 2016 o posterior (`p_modelo_2016`)
+### Año de modelo (`p_modelo`)
 
 - **Fuente:** AFAC (Asociación de Fábricas Argentinas de Componentes) y Promotive, "Flota vehicular
-  circulante en Argentina 2025", abril 2026, cuadro "Parque circulante por edad" (fuente DNRPA). Copia
+  circulante en Argentina 2025", abril 2026, lámina 10 "Parque circulante por edad" (fuente DNRPA). Copia
   consultada: <https://autoblog.com.ar/wp-content/uploads/2026/04/AFAC_INFORME_FLOTACIRCULANTE_2025.pdf>
-- **Cifra:** 2016-2020: 2.997.087 vehículos (18,99%); 2021-2025: 2.185.022 (13,84%); total 15.784.385.
-  **p = 32,83%**, min/max = ±5 pp (27,83% – 37,83%).
+- **Tramos:**
+
+  | Período | Vehículos | % | Acumulado "desde" |
+  |---|---|---|---|
+  | 2021-2025 | 2.185.022 | 13,84% | desde 2021: **13,84%** |
+  | 2016-2020 | 2.997.087 | 18,99% | desde 2016: **32,83%** |
+  | 2011-2015 | 3.708.069 | 23,49% | desde 2011: **56,32%** |
+  | 2006-2010 | 2.566.959 | 16,26% | desde 2006: **72,58%** |
+  | Hasta 2006 | 4.327.248 | 27,41% | — |
+  | Total | 15.784.385 | | |
+
+- Cada opción usa min/max = ±5 pp, recortado a [0, 1]. "cualquier" = 1 sin incertidumbre (solo pide tener auto).
+- El informe agrupa en tramos de 5 años: por eso el filtro solo ofrece el año de inicio de cada tramo, sin
+  interpolar años intermedios.
 - Es la flota nacional completa (incluye comerciales livianos y pesados), no solo autos de Rosario.
+- Los tramos están en `AFAC_TRAMOS` de `pipeline/static_params.py`.
 
 ---
 

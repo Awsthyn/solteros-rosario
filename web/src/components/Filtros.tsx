@@ -157,8 +157,12 @@ export function Filtros({ filtros: f, data, onChange }: Props) {
         <Opciones name="vivienda" valor={f.vivienda ? '1' : '0'} opciones={SI_IGUAL} onChange={(v) => set({ vivienda: v === '1' })} />
       </Campo>
 
-      <Campo titulo="Auto o camioneta 2016 o más nuevo" extra={<Supuesto ancla="vehiculo" texto="El INDEC no pregunta por el auto de cada persona: lo estimamos con otra encuesta del INDEC (ENGHo) y datos del parque automotor." />}>
-        <Opciones name="auto" valor={f.auto ? '1' : '0'} opciones={SI_IGUAL} onChange={(v) => set({ auto: v === '1' })} />
+      <Campo titulo="Auto o camioneta" extra={<Supuesto ancla="vehiculo" texto="El INDEC no pregunta por el auto de cada persona: lo estimamos con otra encuesta del INDEC (ENGHo) y la antigüedad del parque automotor (AFAC 2025)." />}>
+        <Opciones name="auto" valor={f.auto} onChange={(v) => set({ auto: v })} opciones={[
+          ['no', 'me da igual'], ['cualquier', 'cualquier año'], ['2006', 'desde 2006'],
+          ['2011', 'desde 2011'], ['2016', 'desde 2016'], ['2021', 'desde 2021'],
+        ]} />
+        <small>Año del modelo, o más nuevo.</small>
       </Campo>
 
       <Campo titulo="Que mida al menos" extra={<Supuesto ancla="altura" texto="Ni el censo ni la EPH miden la altura: usamos mediciones de la Encuesta de Factores de Riesgo 2018 en Santa Fe." />}>
@@ -175,7 +179,10 @@ export function Filtros({ filtros: f, data, onChange }: Props) {
       </Campo>
 
       <Campo titulo="Hijos">
-        <Opciones name="hijos" valor={f.hijos} opciones={[['sin', `sin hijos que vivan con ${pronombre}`], ['any', 'me da igual']]} onChange={(v) => set({ hijos: v })} />
+        <Opciones name="hijos" valor={f.hijos} opciones={[['sin', `sin hijos viviendo con ${pronombre}`], ['any', 'me da igual']]} onChange={(v) => set({ hijos: v })} />
+        <small data-testid="nota-hijos">
+          Puede no tener hijos, o tenerlos pero que no vivan con {pronombre}: la encuesta solo registra a los hijos que viven en el mismo hogar.
+        </small>
       </Campo>
     </form>
   );

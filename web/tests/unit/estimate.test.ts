@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { estimate, pAltura } from '../../src/lib/estimate';
 import { filtrosPorDefecto } from '../../src/lib/url';
+import type { Filtros } from '../../src/lib/types';
 import { fixture, sinFiltros } from './fixture';
 
 // 1 − Φ(5/7), calculado aparte con 0,5·erfc((5/7)/√2) = 0,23752526...
@@ -108,10 +109,24 @@ describe('estimate', () => {
   it('vehículo: V = p_auto[quintil] × p_modelo, quintil 0 = promedio', () => {
     // protects=el factor de vehículo depende del quintil del registro; fails_when=se usa un p_auto único o el quintil 0 vale 0;
     // no_claim=no prueba que la tenencia de la ENGHo 2017-18 valga hoy.
-    const r = estimate(fixture(), { ...sinFiltros(), auto: true });
+    const r = estimate(fixture(), { ...sinFiltros(), auto: '2016' });
     // PONDERA: i0,i1 q5 (0,21) · 200; i2,i3 q2 (0,4·0,3 = 0,12) · 400; i4 q0 (0,15) · 300
     const num = 200 * 0.21 + 400 * 0.12 + 300 * 0.15;
     expect(r.estimacion!).toBeCloseTo(1600 * (num / 900) * 0.9, 9);
+  });
+
+  it('año de modelo: el factor escala con p_modelo del año elegido; "cualquier" usa 1 y "no" no filtra', () => {
+    // protects=elegir otro año cambia solo p_modelo (2021 < 2016 < 2011 < 2006 < cualquier) y "cualquier" pide solo tener auto;
+    // fails_when=todos los años dan lo mismo, "cualquier" multiplica por un p_modelo < 1, o "no" aplica algún factor;
+    // no_claim=no prueba que el parque nacional represente a Rosario.
+    const est = (auto: Filtros['auto']) => estimate(fixture(), { ...sinFiltros(), auto }).estimacion!;
+    const e2016 = est('2016');
+    expect(est('2021')).toBeCloseTo((e2016 * 0.14) / 0.3, 9);
+    expect(est('2006')).toBeCloseTo((e2016 * 0.7) / 0.3, 9);
+    expect(est('cualquier')).toBeCloseTo(e2016 / 0.3, 9);
+    expect(est('no')).toBeGreaterThan(est('cualquier'));
+    const orden = (['2021', '2016', '2011', '2006', 'cualquier', 'no'] as const).map(est);
+    expect([...orden].sort((a, b) => a - b)).toEqual(orden);
   });
 
   it('altura y orientación multiplican por P_altura y la suma de las p elegidas', () => {

@@ -113,3 +113,18 @@ test('la aclaración de competencia se ve siempre; con los defaults es "muy alta
   await page.locator('input[name="ingreso"]').press("Tab");
   await expect(aviso).toContainText("Competencia: media");
 });
+
+test('vehículo: se elige el año de modelo y queda en la URL; la nota de hijos explica que pueden vivir en otro hogar', async ({ page }) => {
+  // protects=el filtro de vehículo ofrece años (desde 2021 restringe más que desde 2016) y se guarda en la URL;
+  // la aclaración de hijos está visible junto al filtro;
+  // fails_when=no se puede elegir el año, el año no cambia el resultado ni la URL, o falta la nota de hijos;
+  // no_claim=no valida los porcentajes del parque (los cubren los tests de pipeline y de estimate).
+  await page.goto('./?ingreso=0&altura=0&vivienda=0&hijos=any');
+  const numero = page.getByTestId('numero');
+  await expect(numero).toBeVisible();
+  const n2016 = Number((await numero.textContent())!.replace(/\./g, ''));
+  await page.getByText('desde 2021', { exact: true }).click();
+  await expect.poll(() => page.url()).toContain('auto=2021');
+  await expect.poll(async () => Number((await numero.textContent())!.replace(/\./g, ''))).toBeLessThan(n2016);
+  await expect(page.getByTestId('nota-hijos')).toContainText('Puede no tener hijos, o tenerlos pero que no vivan con él');
+});

@@ -37,9 +37,10 @@ export function filtrosEnPalabras(f: Filtros, data: Data): string[] {
     );
   }
   if (f.vivienda) l.push('Con casa propia');
-  if (f.auto) l.push('Con auto o camioneta 2016 o más nuevo');
+  if (f.auto === 'cualquier') l.push('Con auto o camioneta');
+  else if (f.auto !== 'no') l.push(`Con auto o camioneta ${f.auto} o más nuevo`);
   if (f.altura > 0) l.push(`De ${(f.altura / 100).toFixed(2).replace('.', ',')} m o más`);
-  if (f.hijos === 'sin') l.push('Sin hijos que vivan con ' + (f.sexo === 1 ? 'él' : 'ella'));
+  if (f.hijos === 'sin') l.push('Sin hijos viviendo con ' + (f.sexo === 1 ? 'él' : 'ella'));
   return l;
 }
 

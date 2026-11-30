@@ -455,9 +455,16 @@ def validate(data: dict) -> None:
     if not ori.get("fuente"):
         falla("falta orientacion.fuente")
     veh = data["vehiculo"]
-    pm = veh.get("p_modelo_2016", {})
-    if not all(_es_num(pm.get(x)) for x in ("p", "min", "max")) or not (0 <= pm["min"] <= pm["p"] <= pm["max"] <= 1):
-        falla("vehiculo.p_modelo_2016 inválido")
+    pms = veh.get("p_modelo")
+    if not isinstance(pms, dict) or set(pms) != {"cualquier", "2006", "2011", "2016", "2021"}:
+        falla("vehiculo.p_modelo debe tener cualquier, 2006, 2011, 2016 y 2021")
+    for anio, pm in pms.items():
+        if not isinstance(pm, dict) or not all(_es_num(pm.get(x)) for x in ("p", "min", "max")) \
+                or not (0 <= pm["min"] <= pm["p"] <= pm["max"] <= 1):
+            falla(f"vehiculo.p_modelo.{anio} inválido")
+    orden = [pms[a]["p"] for a in ("2021", "2016", "2011", "2006", "cualquier")]
+    if orden != sorted(orden):
+        falla("vehiculo.p_modelo debe crecer al ir a años más viejos (2021 ≤ 2016 ≤ 2011 ≤ 2006 ≤ cualquier)")
     if veh.get("metodo") == "engho_quintil":
         pa = veh.get("p_auto")
         if not isinstance(pa, list) or len(pa) != 5 or not all(_es_num(x.get("p")) and _es_num(x.get("se")) for x in pa):

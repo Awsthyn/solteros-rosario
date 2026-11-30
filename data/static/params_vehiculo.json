@@ -28,13 +28,35 @@
     }
   ],
   "p_auto_fijo": null,
-  "p_modelo_2016": {
-    "p": 0.3283,
-    "min": 0.2783,
-    "max": 0.3783
-  },
   "fuentes": [
     "INDEC, ENGHo 2017-18, base de hogares (propauto) y réplicas bootstrap, región Pampeana, por quintil regional de ingreso per cápita (qinpch_r)",
-    "AFAC, Flota vehicular circulante en Argentina 2025 (abril 2026): vehículos 2016-2020 (18,99%) + 2021-2025 (13,84%)"
-  ]
+    "AFAC, Flota vehicular circulante en Argentina 2025 (abril 2026), parque circulante por edad: 2021-2025 13,84%, 2016-2020 18,99%, 2011-2015 23,49%, 2006-2010 16,26%"
+  ],
+  "p_modelo": {
+    "cualquier": {
+      "p": 1.0,
+      "min": 1.0,
+      "max": 1.0
+    },
+    "2006": {
+      "p": 0.7258,
+      "min": 0.6758,
+      "max": 0.7758
+    },
+    "2011": {
+      "p": 0.5632,
+      "min": 0.5132,
+      "max": 0.6132
+    },
+    "2016": {
+      "p": 0.3283,
+      "min": 0.2783,
+      "max": 0.3783
+    },
+    "2021": {
+      "p": 0.1384,
+      "min": 0.0884,
+      "max": 0.1884
+    }
+  }
 }

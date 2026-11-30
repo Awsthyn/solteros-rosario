@@ -106,9 +106,9 @@ function Pagina({ d }: { d: Data }) {
           </li>
           <li>
             <strong>Supuestos externos:</strong> en cada réplica también se sortean la altura media (normal con su error
-            estándar), la proporción de cada orientación (uniforme entre su mínimo y su máximo), la proporción de autos
-            2016 o posteriores (uniforme entre {pct1(v.p_modelo_2016.min)} y {pct1(v.p_modelo_2016.max)}) y la tenencia de
-            auto por quintil (normal con su error estándar).
+            estándar), la proporción de cada orientación (uniforme entre su mínimo y su máximo), la proporción del parque
+            desde el año de modelo elegido (uniforme entre su mínimo y su máximo, ±5 puntos) y la tenencia de auto por
+            quintil (normal con su error estándar).
           </li>
           <li>El intervalo del 90% va del percentil 5 al percentil 95 de las réplicas.</li>
           <li>
@@ -151,8 +151,10 @@ function Pagina({ d }: { d: Data }) {
         <div class="limitacion" id="hijos">
           <h3>Solo hijos convivientes</h3>
           <p>
-            La EPH solo permite ver hijos que viven en el mismo hogar. Para quien no es jefe ni cónyuge (por ejemplo,
-            alguien que vive con sus padres) se asume que no tiene hijos convivientes.
+            La EPH solo permite ver hijos que viven en el mismo hogar. Por eso "sin hijos viviendo con él/ella" incluye a
+            quien no tiene hijos y también a quien los tiene pero viven en otro hogar (algo frecuente en personas
+            separadas). Para quien no es jefe ni cónyuge (por ejemplo, alguien que vive con sus padres) se asume que no
+            tiene hijos convivientes.
           </p>
         </div>
         <div class="limitacion" id="vivienda">
@@ -178,8 +180,13 @@ function Pagina({ d }: { d: Data }) {
             {v.metodo === 'engho_quintil'
               ? v.p_auto.map((q, i) => `quintil ${i + 1}: ${pct(q.p)}`).join(', ')
               : `${pct(v.p_auto_fijo?.p ?? 0)} para todos los hogares`}
-            . Se multiplica por la proporción del parque automotor nacional con modelo 2016 o posterior ({pct1(v.p_modelo_2016.p)}).
-            La ENGHo mide autos del hogar, no de la persona, y el parque es nacional e incluye vehículos comerciales.
+            . Se multiplica por la proporción del parque automotor nacional con modelo desde el año elegido (AFAC 2025):{' '}
+            <span data-testid="p-modelo">
+              {(['2006', '2011', '2016', '2021'] as const).map((a) => `desde ${a}: ${pct1(v.p_modelo[a].p)}`).join(', ')}
+            </span>
+            ; con "cualquier año" solo se pide tener auto. El informe agrupa el parque en tramos de 5 años, por eso solo se
+            puede elegir el año de inicio de cada tramo. La ENGHo mide autos del hogar, no de la persona, y el parque es
+            nacional e incluye vehículos comerciales.
           </p>
         </div>
         <div class="limitacion" id="orientacion">
