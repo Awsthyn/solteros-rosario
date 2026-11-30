@@ -162,6 +162,23 @@ button.secundario { background: transparent; color: var(--acento-texto); }
 @keyframes brillo { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .skeleton .sk { animation: none; } .opciones label { transition: none; } }
 
+.y-ahora { margin-top: 16px; background: var(--panel); border: 1px solid var(--borde); border-radius: var(--radio); }
+.y-ahora summary {
+  display: grid; gap: 2px; padding: 16px 48px 16px 22px; cursor: pointer; list-style: none; position: relative;
+}
+.y-ahora summary::-webkit-details-marker { display: none; }
+.y-ahora summary::after {
+  content: "+"; position: absolute; right: 20px; top: 50%; transform: translateY(-50%);
+  font-family: var(--titulos); font-weight: 800; font-size: 1.6rem; color: var(--acento-texto);
+}
+.y-ahora[open] summary::after { content: "−"; }
+.y-ahora summary:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; border-radius: var(--radio); }
+.y-ahora-titulo { font-family: var(--titulos); font-weight: 800; font-size: 1.2rem; }
+.y-ahora-bajada { color: var(--suave); font-size: 0.92rem; }
+.y-ahora-cuerpo { padding: 0 22px 18px; font-size: 0.95rem; }
+.y-ahora-cuerpo p { margin: 0 0 10px; }
+.y-ahora-cuerpo ul { margin: 0 0 12px; padding-left: 1.1em; display: grid; gap: 6px; }
+.y-ahora-cierre { padding: 12px 14px; border-radius: 14px; background: var(--acento-suave); }
 .compartir { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .compartir h2 { width: 100%; margin: 0 0 2px; font-family: var(--titulos); font-size: 1.2rem; }
 .aviso-descarga { width: 100%; margin: 4px 0 0; color: var(--suave); font-size: 0.9rem; }

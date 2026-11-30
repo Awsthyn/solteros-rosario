@@ -132,3 +132,30 @@ test('vehículo: se elige el año de modelo y queda en la URL; la nota de hijos 
   await expect.poll(async () => Number((await numero.textContent())!.replace(/\./g, ''))).toBeLessThan(n2016);
   await expect(page.getByTestId('nota-hijos')).toContainText('Puede no tener hijos, o tenerlos pero que no vivan con él');
 });
+
+test('"¿Y ahora qué?" aparece con competencia alta o muy alta, se despliega, y desaparece con competencia media', async ({ page }) => {
+  // protects=la sección de señales se ofrece solo cuando la competencia es alta/muy alta, cerrada por defecto,
+  // ubicada entre el resultado y "Mandáselo a alguien";
+  // fails_when=no aparece con los defaults (muy alta), aparece abierta, no se puede abrir, queda en otro lugar,
+  // o sigue visible con competencia media;
+  // no_claim=no prueba el texto completo ni la concordancia para mujeres.
+  await page.goto('./');
+  const seccion = page.getByTestId('y-ahora');
+  await expect(seccion).toBeVisible();
+  await expect(seccion).not.toHaveAttribute('open', '');
+  await expect(seccion.getByText('Lo que marca la diferencia es la constancia.')).toBeHidden();
+  const yRes = (await page.getByTestId('resultado').boundingBox())!.y;
+  const ySec = (await seccion.boundingBox())!.y;
+  const yComp = (await page.getByRole('region', { name: 'Compartir' }).boundingBox())!.y;
+  expect(yRes).toBeLessThan(ySec);
+  expect(ySec).toBeLessThan(yComp);
+
+  await seccion.getByText('¿Y ahora qué?').click();
+  await expect(seccion.getByText('Lo que marca la diferencia es la constancia.')).toBeVisible();
+  await expect(seccion).toContainText('Ghosting');
+
+  // sin altura ni ingreso: competencia media → la sección no se muestra
+  await page.goto('./?altura=0&ingreso=0');
+  await expect(page.getByTestId('competencia')).toContainText('Competencia: media');
+  await expect(page.getByTestId('y-ahora')).toHaveCount(0);
+});
