@@ -55,7 +55,7 @@ header h1, .metodologia h1 { margin: 0 0 8px; font-family: var(--titulos); font-
 .layout { display: grid; gap: 24px; grid-template-columns: 1fr; }
 @media (min-width: 880px) {
   .layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
-  .layout > div:first-child { position: sticky; top: 16px; }
+  .columna-resultado { position: sticky; top: 16px; }
 }
 
 .filtros, .error, .skeleton, .compartir {
@@ -173,6 +173,8 @@ button.secundario { background: transparent; color: var(--acento-texto); }
 }
 .mini-titular { font-family: var(--titulos); font-weight: 800; font-size: 1.25rem; color: var(--rango); }
 .mini-ojo { color: var(--rango); }
+.mini-ver { margin-left: 4px; font-size: 0.85rem; color: var(--hero-suave); font-weight: 600; }
+#resultado { scroll-margin-top: 12px; }
 @media (min-width: 880px) { .mini { display: none; } }
 
 footer { margin-top: 36px; margin-bottom: 72px; color: var(--suave); font-size: 0.9rem; }

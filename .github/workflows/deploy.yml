@@ -28,6 +28,9 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: npm ci && npm run build
+        env:
+          # Cloudflare Web Analytics: token público del sitio (variable del repo). Vacío = sin analítica.
+          VITE_CF_BEACON_TOKEN: ${{ vars.CF_BEACON_TOKEN }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web/dist

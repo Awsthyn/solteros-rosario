@@ -70,21 +70,33 @@ test('si falla la carga de data.json se ve el error y "Reintentar" recupera', as
   await expect(page.getByTestId('numero')).toBeVisible();
 });
 
-test('en celular, al bajar a los filtros aparece una barrita fija con el mismo titular, y se actualiza al cambiar un filtro', async ({ page }) => {
-  // protects=en pantallas chicas el usuario ve el resultado mientras toca filtros que están debajo del resultado;
-  // fails_when=la barrita no aparece al sacar el resultado de pantalla, muestra otro texto que el titular, o no se actualiza;
+test('en celular los filtros van primero; la barrita fija muestra el titular desde el inicio, se actualiza, y al tocarla lleva al resultado', async ({ page }) => {
+  // protects=en pantallas chicas se configuran los filtros arriba y se ve el resultado en la barrita mientras se cambian;
+  // tocar la barrita lleva al resultado completo y ahí la barrita desaparece;
+  // fails_when=el resultado aparece antes que los filtros, la barrita no está al entrar, muestra otro texto que el titular,
+  // no se actualiza al cambiar un filtro, o no lleva al resultado;
   // no_claim=no prueba que se oculte en escritorio (lo resuelve CSS con media query) ni la animación del scroll.
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('./');
+  const filtros = page.getByRole('form', { name: 'Filtros' });
   const titular = page.getByTestId('ic90');
-  await expect(titular).toBeVisible();
-  await expect(page.getByTestId('mini')).toHaveCount(0);
-  await page.locator('input[name="sinAltura"]').scrollIntoViewIfNeeded();
+  await expect(filtros).toBeInViewport();
+  await expect(titular).not.toBeInViewport();
+  const filtrosY = (await filtros.boundingBox())!.y;
+  const resultadoY = (await page.getByTestId('resultado').boundingBox())!.y;
+  expect(filtrosY).toBeLessThan(resultadoY);
+
   const mini = page.getByTestId('mini');
   await expect(mini).toBeVisible();
   await expect(mini).toContainText((await titular.textContent())!);
-  await page.locator('input[name="sinAltura"]').check();
+  // un filtro de arriba (sexo), para que el resultado siga fuera de pantalla y la barrita visible
+  await page.getByText('una mujer', { exact: true }).click();
+  await expect(mini).toContainText('mujeres así');
   await expect(mini).toContainText((await titular.textContent())!);
+
+  await mini.click();
+  await expect(titular).toBeInViewport();
+  await expect(mini).toHaveCount(0);
 });
 
 test('la aclaración de competencia se ve siempre; con los defaults es "muy alta" y baja al quitar filtros "buenos"', async ({ page }) => {
