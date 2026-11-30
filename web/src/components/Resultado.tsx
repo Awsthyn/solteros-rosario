@@ -59,6 +59,16 @@ export function Resultado({ resultado: r, filtros: f, data }: Props) {
         </p>
       )}
 
+      <div class="competencia" data-testid="competencia" data-nivel={comp.nivel}>
+        <div class="competencia-cabeza">
+          <strong>Competencia: {comp.nivel}</strong>
+          <span class="medidor" aria-hidden="true">
+            {[1, 2, 3, 4].map((i) => <span key={i} class={i <= comp.barras ? 'llena' : ''} />)}
+          </span>
+        </div>
+        <span>{comp.texto}</span>
+      </div>
+
       <p class="por-que">
         <strong>¿Por qué un rango?</strong> {EXPLICACION_RANGO}
       </p>
@@ -71,16 +81,6 @@ export function Resultado({ resultado: r, filtros: f, data }: Props) {
           </span>
         </div>
       )}
-
-      <div class="competencia" data-testid="competencia" data-nivel={comp.nivel}>
-        <div class="competencia-cabeza">
-          <strong>Competencia: {comp.nivel}</strong>
-          <span class="medidor" aria-hidden="true">
-            {[1, 2, 3, 4].map((i) => <span key={i} class={i <= comp.barras ? 'llena' : ''} />)}
-          </span>
-        </div>
-        <span>{comp.texto}</span>
-      </div>
 
       {r.pctPoblacion !== null && (
         <p class="pct" data-testid="pct">
