@@ -107,6 +107,10 @@ test('la aclaración de competencia se ve siempre; con los defaults es "muy alta
   const aviso = page.getByTestId("competencia");
   await expect(aviso).toContainText("Competencia: muy alta");
   await expect(aviso).toContainText("vas a competir con muchas otras mujeres");
+  // el recuadro de competencia va arriba de "¿Por qué un rango?"
+  const yComp = (await aviso.boundingBox())!.y;
+  const yPorQue = (await page.getByText("¿Por qué un rango?").boundingBox())!.y;
+  expect(yComp).toBeLessThan(yPorQue);
   await page.locator('input[name="sinAltura"]').check();
   await expect(aviso).toContainText("Competencia: alta");
   await page.locator('input[name="ingreso"]').fill("0");
