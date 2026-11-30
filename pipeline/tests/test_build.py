@@ -190,7 +190,10 @@ def _data_minima() -> dict:
         "orientacion": {"fuente": "f", "het": {"p": .9, "min": .8, "max": .95}, "hom": {"p": .02, "min": 0, "max": .04},
                         "bi": {"p": .05, "min": .03, "max": .07}},
         "vehiculo": {"metodo": "engho_quintil", "p_auto": [{"p": .5, "se": .02}] * 5, "p_auto_fijo": None,
-                     "p_modelo_2016": {"p": .3, "min": .25, "max": .35}, "fuentes": ["f"]},
+                     "p_modelo": {"cualquier": {"p": 1, "min": 1, "max": 1}, "2006": {"p": .7, "min": .65, "max": .75},
+                                  "2011": {"p": .55, "min": .5, "max": .6}, "2016": {"p": .3, "min": .25, "max": .35},
+                                  "2021": {"p": .14, "min": .09, "max": .19}},
+                     "fuentes": ["f"]},
     }
 
 
@@ -233,3 +236,31 @@ def test_corrida_real_contra_indec_bcra_y_datos_gob(tmp_path):
         ipc = bd.parse_ipc(bd.get_json(session, bd.IPC_URL))
         esperado = 1_000_000 * ipc[max(ipc)] / ((ipc["2026-04"] + ipc["2026-05"] + ipc["2026-06"]) / 3)
         assert bd.ingreso_hoy(pd.Series([1_000_000]), bd.deflactor(ipc, 2026, 2)).iloc[0] == pytest.approx(esperado, abs=1)
+
+
+def test_p_modelo_desde_acumula_los_tramos_de_afac():
+    """protects=la fracción del parque "desde año X" es la suma de los tramos AFAC 2025 de X en adelante, con ±5 pp
+    recortados a [0, 1], y "cualquier" vale 1 sin incertidumbre;
+    fails_when=un tramo se suma mal (p. ej. 2016 ≠ 13,84% + 18,99%), el margen no se aplica o se sale de [0, 1];
+    no_claim=no verifica las cifras contra el PDF de AFAC (se transcribieron de la lámina 10)."""
+    import static_params as sp
+    pm = sp.p_modelo_desde()
+    assert list(pm) == ["cualquier", "2006", "2011", "2016", "2021"]
+    assert pm["cualquier"] == {"p": 1.0, "min": 1.0, "max": 1.0}
+    assert pm["2021"] == {"p": 0.1384, "min": 0.0884, "max": 0.1884}
+    assert pm["2016"] == {"p": 0.3283, "min": 0.2783, "max": 0.3783}
+    assert pm["2011"]["p"] == 0.5632
+    assert pm["2006"] == {"p": 0.7258, "min": 0.6758, "max": 0.7758}
+
+
+def test_validate_rechaza_p_modelo_incompleto_o_desordenado():
+    """protects=el validador exige las 5 opciones de año y que la fracción crezca hacia años más viejos;
+    fails_when=pasa un data.json sin "2021" o con 2021 > 2016; no_claim=no prueba que los valores sean los de AFAC."""
+    d = _data_minima()
+    del d["vehiculo"]["p_modelo"]["2021"]
+    with pytest.raises(bd.PipelineError):
+        bd.validate(d)
+    d = _data_minima()
+    d["vehiculo"]["p_modelo"]["2021"] = {"p": .5, "min": .45, "max": .55}
+    with pytest.raises(bd.PipelineError):
+        bd.validate(d)

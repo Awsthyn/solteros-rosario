@@ -7,11 +7,11 @@ describe('url', () => {
     // protects=criterio 6 de #3: serializeFiltros(parseFiltros(s)) conserva todo;
     // fails_when=algún parámetro se pierde, se reordena el valor o cambia de tipo;
     // no_claim=no prueba que el navegador conserve la URL al compartir.
-    const s = 'sexo=m&ori=hom,bi&edad=25-35&pareja=any&ingreso=1500000&moneda=usd&vivienda=0&auto=0&altura=0&hijos=any';
+    const s = 'sexo=m&ori=hom,bi&edad=25-35&pareja=any&ingreso=1500000&moneda=usd&vivienda=0&auto=2021&altura=0&hijos=any';
     const f = parseFiltros(s);
     expect(f).toEqual({
       sexo: 2, ori: ['hom', 'bi'], edadMin: 25, edadMax: 35, pareja: 'any', ingreso: 1_500_000,
-      moneda: 'usd', vivienda: false, auto: false, altura: 0, hijos: 'any',
+      moneda: 'usd', vivienda: false, auto: '2021', altura: 0, hijos: 'any',
     });
     expect(serializeFiltros(f)).toBe(s);
     expect(parseFiltros(serializeFiltros(filtrosPorDefecto(3_100_000)), 3_100_000)).toEqual(filtrosPorDefecto(3_100_000));
@@ -47,6 +47,19 @@ describe('url', () => {
     const f = parseFiltros('sexo=x&pareja=no&moneda=eur&vivienda=si&auto=2&hijos=1');
     const d = filtrosPorDefecto();
     expect(f).toEqual(d);
+  });
+
+  it('auto: acepta no/cualquier/2006/2011/2016/2021 y los links viejos (auto=1 → 2016, auto=0 → no)', () => {
+    // protects=el filtro de año de modelo se guarda en la URL y los links compartidos antes del cambio siguen funcionando;
+    // fails_when=un año válido se ignora, auto=1/auto=0 dejan de reconocerse, o un año no ofrecido (2018) se acepta;
+    // no_claim=ninguno más allá de protects.
+    for (const a of ['no', 'cualquier', '2006', '2011', '2016', '2021'] as const) {
+      expect(parseFiltros(`auto=${a}`).auto).toBe(a);
+      expect(serializeFiltros({ ...filtrosPorDefecto(), auto: a })).toContain(`auto=${a}`);
+    }
+    expect(parseFiltros('auto=1').auto).toBe('2016');
+    expect(parseFiltros('auto=0').auto).toBe('no');
+    expect(parseFiltros('auto=2018').auto).toBe('2016');
   });
 
   it('ingreso por defecto = 3.000.000 × IPC(último)/IPC(2026-10), redondeado a 100.000', () => {

@@ -6,12 +6,12 @@ import type { Filtros } from '../../src/lib/types';
 
 const def = filtrosPorDefecto(3_000_000);
 /** Sin ningún filtro "bueno": 0 puntos. */
-const nada: Filtros = { ...def, ingreso: 0, altura: 0, vivienda: false, auto: false, hijos: 'any' };
+const nada: Filtros = { ...def, ingreso: 0, altura: 0, vivienda: false, auto: 'no', hijos: 'any' };
 
 describe('competencia', () => {
-  it('puntos: ingreso y altura escalan 1/2/3, casa, auto y sin hijos suman 1 cada uno', () => {
-    // protects=la regla de puntos acordada (más salario, más altura y más requisitos = más puntos);
-    // fails_when=un umbral (>0, ≥3M, ≥5M, >0, ≥180, ≥190) o un filtro booleano suma distinto;
+  it('puntos: ingreso y altura escalan 1/2/3, auto 1 (2 desde 2021), casa y sin hijos suman 1 cada uno', () => {
+    // protects=la regla de puntos acordada (más salario, más altura, auto más nuevo y más requisitos = más puntos);
+    // fails_when=un umbral (>0, ≥3M, ≥5M, >0, ≥180, ≥190), el auto desde 2021 o un filtro booleano suma distinto;
     // no_claim=no prueba que estos pesos reflejen la competencia real (es un criterio editorial, no un dato).
     expect(puntosCompetencia(nada)).toBe(0);
     expect(puntosCompetencia({ ...nada, ingreso: 1_000_000 })).toBe(1);
@@ -20,7 +20,9 @@ describe('competencia', () => {
     expect(puntosCompetencia({ ...nada, altura: 170 })).toBe(1);
     expect(puntosCompetencia({ ...nada, altura: 180 })).toBe(2);
     expect(puntosCompetencia({ ...nada, altura: 190 })).toBe(3);
-    expect(puntosCompetencia({ ...nada, vivienda: true, auto: true, hijos: 'sin' })).toBe(3);
+    expect(puntosCompetencia({ ...nada, vivienda: true, auto: '2016', hijos: 'sin' })).toBe(3);
+    expect(puntosCompetencia({ ...nada, auto: 'cualquier' })).toBe(1);
+    expect(puntosCompetencia({ ...nada, auto: '2021' })).toBe(2);
     expect(puntosCompetencia(def)).toBe(7);
   });
 

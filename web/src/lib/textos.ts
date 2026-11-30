@@ -48,12 +48,14 @@ export interface Competencia {
 
 /**
  * Puntos por filtros "buenos" (lo que mucha gente también quiere):
- * ingreso >0 / ≥ $3 M / ≥ $5 M → 1/2/3; altura >0 / ≥ 1,80 / ≥ 1,90 → 1/2/3; casa propia, auto y sin hijos → 1 c/u.
+ * ingreso >0 / ≥ $3 M / ≥ $5 M → 1/2/3; altura >0 / ≥ 1,80 / ≥ 1,90 → 1/2/3;
+ * auto de cualquier año hasta desde 2016 → 1, desde 2021 → 2; casa propia y sin hijos → 1 c/u.
  */
 export function puntosCompetencia(f: Filtros): number {
   const ingreso = f.ingreso >= 5_000_000 ? 3 : f.ingreso >= 3_000_000 ? 2 : f.ingreso > 0 ? 1 : 0;
   const altura = f.altura >= 190 ? 3 : f.altura >= 180 ? 2 : f.altura > 0 ? 1 : 0;
-  return ingreso + altura + (f.vivienda ? 1 : 0) + (f.auto ? 1 : 0) + (f.hijos === 'sin' ? 1 : 0);
+  const auto = f.auto === '2021' ? 2 : f.auto !== 'no' ? 1 : 0;
+  return ingreso + altura + auto + (f.vivienda ? 1 : 0) + (f.hijos === 'sin' ? 1 : 0);
 }
 
 /**

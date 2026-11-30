@@ -10,7 +10,7 @@
  * + sorteo de los supuestos externos. Función pura: la misma entrada da siempre la misma salida.
  */
 import { mulberry32, normal, poisson, uniforme } from './rng';
-import type { Data, Filtros, Orientacion, Resultado, Sexo } from './types';
+import type { Data, Filtros, ModeloDesde, Orientacion, Resultado, Sexo } from './types';
 
 export const R = 500;
 export const SEMILLA = 20221;
@@ -22,7 +22,7 @@ interface Sorteos {
   mult: Uint8Array;
   alturaMedia: Record<Sexo, Float64Array>;
   ori: Record<Orientacion, Float64Array>;
-  pModelo: Float64Array;
+  uModelo: Float64Array;
   /** p_auto por quintil (índice 0..4) y réplica, recortado a [0, 1] */
   pAuto: Float64Array[];
   pAutoFijo: Float64Array;
@@ -49,7 +49,7 @@ function sorteos(data: Data): Sorteos {
     mult,
     alturaMedia: { 1: new Float64Array(R), 2: new Float64Array(R) },
     ori: { het: new Float64Array(R), hom: new Float64Array(R), bi: new Float64Array(R) },
-    pModelo: new Float64Array(R),
+    uModelo: new Float64Array(R),
     pAuto: [0, 1, 2, 3, 4].map(() => new Float64Array(R)),
     pAutoFijo: new Float64Array(R),
   };
@@ -63,7 +63,8 @@ function sorteos(data: Data): Sorteos {
       const b = data.orientacion[o];
       s.ori[o][r] = uniforme(rng, b.min, b.max);
     }
-    s.pModelo[r] = uniforme(rng, v.p_modelo_2016.min, v.p_modelo_2016.max);
+    // u ~ U(0,1) por réplica; se lleva al rango del año elegido al usarlo (misma secuencia del RNG para todos los años).
+    s.uModelo[r] = uniforme(rng, 0, 1);
     for (let q = 0; q < 5; q++) {
       const pa = v.p_auto[q];
       s.pAuto[q][r] = pa ? clip01(normal(rng, pa.p, pa.se)) : 0;
@@ -130,8 +131,10 @@ export function estimate(data: Data, f: Filtros): Resultado {
   const w = usaIngreso ? reg.pondii : reg.pondera;
   const base = nBase(data, f);
   const veh = data.vehiculo;
-  const pm = veh.p_modelo_2016.p;
-  const Vc = factoresV(data, f.auto, pm, (q) => veh.p_auto[q]?.p ?? 0, veh.p_auto_fijo?.p ?? 0);
+  const conAuto = f.auto !== 'no';
+  const rangoModelo = conAuto ? veh.p_modelo[f.auto as ModeloDesde] : null;
+  const pm = rangoModelo ? rangoModelo.p : 1;
+  const Vc = factoresV(data, conAuto, pm, (q) => veh.p_auto[q]?.p ?? 0, veh.p_auto_fijo?.p ?? 0);
 
   // Agregación por hogar: denominador y numerador por quintil.
   const den = new Float64Array(nh);
@@ -178,7 +181,7 @@ export function estimate(data: Data, f: Filtros): Resultado {
 
   if (nCasos === 0) {
     const factor = nMuestra > 0 ? 1 - Math.pow(0.1, 1 / nMuestra) : 1;
-    const vBar = nMuestra > 0 ? sumaV / nMuestra : f.auto ? Vc[0] : 1;
+    const vBar = nMuestra > 0 ? sumaV / nMuestra : conAuto ? Vc[0] : 1;
     return {
       estimacion: null,
       cotaSuperior: base * factor * pAlt * pOri * vBar,
@@ -216,7 +219,8 @@ export function estimate(data: Data, f: Filtros): Resultado {
       for (let q = 0; q < N_SLOTS; q++) Nq[q] += m * num[o + q];
     }
     if (Dr <= 0) continue;
-    const Vr = factoresV(data, f.auto, s.pModelo[r], (q) => s.pAuto[q][r], s.pAutoFijo[r]);
+    const pModeloR = rangoModelo ? rangoModelo.min + (rangoModelo.max - rangoModelo.min) * s.uModelo[r] : 1;
+    const Vr = factoresV(data, conAuto, pModeloR, (q) => s.pAuto[q][r], s.pAutoFijo[r]);
     let Nr = 0;
     for (let q = 0; q < N_SLOTS; q++) Nr += Nq[q] * Vr[q];
     let pOriR = 0;

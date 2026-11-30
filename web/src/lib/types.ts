@@ -24,10 +24,16 @@ export interface Data {
     metodo: 'engho_quintil' | 'fijo';
     p_auto: PAuto[];
     p_auto_fijo: PAuto | null;
-    p_modelo_2016: Rango;
+    /** Fracción del parque con modelo desde ese año ("cualquier" = 1: solo pide tener auto). */
+    p_modelo: Record<ModeloDesde, Rango>;
     fuentes: string[];
   };
 }
+
+/** Filtro de vehículo: 'no' = me da igual; si no, tener auto o camioneta modelo desde ese año. */
+export type AutoFiltro = 'no' | 'cualquier' | '2006' | '2011' | '2016' | '2021';
+export type ModeloDesde = Exclude<AutoFiltro, 'no'>;
+export const MODELOS_DESDE: ModeloDesde[] = ['cualquier', '2006', '2011', '2016', '2021'];
 
 export type Sexo = 1 | 2;
 export type Orientacion = 'het' | 'hom' | 'bi';
@@ -42,7 +48,7 @@ export interface Filtros {
   ingreso: number;
   moneda: 'ars' | 'usd';
   vivienda: boolean;
-  auto: boolean;
+  auto: AutoFiltro;
   /** Altura mínima en cm; 0 = sin filtro. */
   altura: number;
   hijos: 'sin' | 'any';

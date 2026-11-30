@@ -79,7 +79,28 @@ def altura(base_zip: Path, replicas_zip: Path) -> dict:
     return salida
 
 
-def vehiculo(hogares_zip: Path, replicas_zip: Path, p_modelo: float) -> dict:
+# AFAC/Promotive, "Flota vehicular circulante en Argentina 2025" (abril 2026), lámina 10 "Parque circulante por edad"
+# (fuente DNRPA). Fracción del parque nacional por tramo de año de modelo; total 15.784.385 vehículos.
+AFAC_TRAMOS = {"2021": 0.1384, "2016": 0.1899, "2011": 0.2349, "2006": 0.1626}  # "Hasta 2006": 0.2741
+P_MODELO_MARGEN = 0.05
+FUENTES_VEHICULO = [
+    "INDEC, ENGHo 2017-18, base de hogares (propauto) y réplicas bootstrap, región Pampeana, por quintil regional de ingreso per cápita (qinpch_r)",
+    "AFAC, Flota vehicular circulante en Argentina 2025 (abril 2026), parque circulante por edad: 2021-2025 13,84%, 2016-2020 18,99%, 2011-2015 23,49%, 2006-2010 16,26%",
+]
+
+
+def p_modelo_desde() -> dict:
+    """Fracción acumulada del parque con modelo desde cada año (± 5 pp, recortado a [0, 1]); "cualquier" = 1."""
+    out = {"cualquier": {"p": 1.0, "min": 1.0, "max": 1.0}}
+    acum = 0.0
+    for anio in ("2021", "2016", "2011", "2006"):
+        acum += AFAC_TRAMOS[anio]
+        p = round(acum, 4)
+        out[anio] = {"p": p, "min": round(max(0.0, p - P_MODELO_MARGEN), 4), "max": round(min(1.0, p + P_MODELO_MARGEN), 4)}
+    return {k: out[k] for k in ("cualquier", "2006", "2011", "2016", "2021")}
+
+
+def vehiculo(hogares_zip: Path, replicas_zip: Path) -> dict:
     h = _leer_zip_txt(hogares_zip, "|", usecols=["id", "region", "pondera", "propauto", "qinpch_r"])
     h = h[h["region"] == ENGHO_REGION_PAMPEANA]
     rep = _leer_zip_txt(replicas_zip, "|")
@@ -99,11 +120,8 @@ def vehiculo(hogares_zip: Path, replicas_zip: Path, p_modelo: float) -> dict:
         "metodo": "engho_quintil",
         "p_auto": p_auto,
         "p_auto_fijo": None,
-        "p_modelo_2016": {"p": round(p_modelo, 4), "min": round(p_modelo - 0.05, 4), "max": round(p_modelo + 0.05, 4)},
-        "fuentes": [
-            "INDEC, ENGHo 2017-18, base de hogares (propauto) y réplicas bootstrap, región Pampeana, por quintil regional de ingreso per cápita (qinpch_r)",
-            "AFAC, Flota vehicular circulante en Argentina 2025 (abril 2026): vehículos 2016-2020 (18,99%) + 2021-2025 (13,84%)",
-        ],
+        "p_modelo": p_modelo_desde(),
+        "fuentes": FUENTES_VEHICULO,
     }
 
 
@@ -169,8 +187,6 @@ def main(argv: list[str] | None = None) -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     a = sub.add_parser("altura"); a.add_argument("base", type=Path); a.add_argument("replicas", type=Path)
     v = sub.add_parser("vehiculo"); v.add_argument("hogares", type=Path); v.add_argument("replicas", type=Path)
-    v.add_argument("--p-modelo-2016", type=float, default=0.3283,
-                   help="fracción del parque nacional modelo 2016+ (AFAC 2025: 18,99%% + 13,84%%)")
     sub.add_parser("orientacion")
     c = sub.add_parser("censo"); c.add_argument("particulares", type=Path); c.add_argument("colectivas", type=Path)
     args = ap.parse_args(argv)
@@ -178,7 +194,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "altura":
         _escribir_json("params_altura.json", altura(args.base, args.replicas))
     elif args.cmd == "vehiculo":
-        _escribir_json("params_vehiculo.json", vehiculo(args.hogares, args.replicas, args.p_modelo_2016))
+        _escribir_json("params_vehiculo.json", vehiculo(args.hogares, args.replicas))
     elif args.cmd == "orientacion":
         _escribir_json("params_orientacion.json", orientacion())
     elif args.cmd == "censo":

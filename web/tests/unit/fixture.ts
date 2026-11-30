@@ -41,7 +41,13 @@ export function fixture(): Data {
       metodo: 'engho_quintil',
       p_auto: [0.3, 0.4, 0.5, 0.6, 0.7].map((p) => ({ p, se: 0.02 })),
       p_auto_fijo: null,
-      p_modelo_2016: { p: 0.3, min: 0.25, max: 0.35 },
+      p_modelo: {
+        cualquier: { p: 1, min: 1, max: 1 },
+        '2006': { p: 0.7, min: 0.65, max: 0.75 },
+        '2011': { p: 0.55, min: 0.5, max: 0.6 },
+        '2016': { p: 0.3, min: 0.25, max: 0.35 },
+        '2021': { p: 0.14, min: 0.09, max: 0.19 },
+      },
       fuentes: ['ENGHo 2017-18', 'AFAC 2025'],
     },
   };
@@ -49,5 +55,5 @@ export function fixture(): Data {
 
 /** Todos los filtros apagados salvo sexo, edad (30-45) y orientación heterosexual. */
 export function sinFiltros(): Filtros {
-  return { ...filtrosPorDefecto(), pareja: 'any', ingreso: 0, vivienda: false, auto: false, altura: 0, hijos: 'any' };
+  return { ...filtrosPorDefecto(), pareja: 'any', ingreso: 0, vivienda: false, auto: 'no', altura: 0, hijos: 'any' };
 }

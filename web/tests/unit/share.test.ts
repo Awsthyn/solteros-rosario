@@ -55,7 +55,7 @@ describe('share', () => {
     expect(img.pocoPrecisa).toBe('Número muy aproximado');
     expect(img.filtros).toEqual([
       'Varones de 30 a 45 años', 'Heterosexuales', 'Sin pareja', 'Que gane más de $ 3.000.000 por mes',
-      'Con casa propia', 'Con auto o camioneta 2016 o más nuevo', 'De 1,80 m o más', 'Sin hijos que vivan con él',
+      'Con casa propia', 'Con auto o camioneta 2016 o más nuevo', 'De 1,80 m o más', 'Sin hijos viviendo con él',
     ]);
     expect(img.url).toBe('awsthyn.github.io/solteros-rosario');
   });

@@ -1,4 +1,5 @@
-import type { Data, Filtros, Orientacion } from './types';
+import { MODELOS_DESDE } from './types';
+import type { AutoFiltro, Data, Filtros, Orientacion } from './types';
 
 export const EDAD_MIN = 18;
 export const EDAD_MAX = 80;
@@ -22,7 +23,7 @@ export function filtrosPorDefecto(ingreso = INGRESO_BASE): Filtros {
     ingreso,
     moneda: 'ars',
     vivienda: true,
-    auto: true,
+    auto: '2016',
     altura: 180,
     hijos: 'sin',
   };
@@ -71,8 +72,11 @@ export function parseFiltros(search: string, ingresoDefecto = INGRESO_BASE): Fil
   const vivienda = q.get('vivienda');
   if (vivienda === '1' || vivienda === '0') f.vivienda = vivienda === '1';
 
+  // auto=no|cualquier|2006|2011|2016|2021; links viejos: auto=1 → 2016, auto=0 → no.
   const auto = q.get('auto');
-  if (auto === '1' || auto === '0') f.auto = auto === '1';
+  if (auto === '1') f.auto = '2016';
+  else if (auto === '0') f.auto = 'no';
+  else if (auto === 'no' || (MODELOS_DESDE as string[]).includes(auto ?? '')) f.auto = auto as AutoFiltro;
 
   const altura = entero(q.get('altura'));
   if (altura !== null && (altura === 0 || (altura >= ALTURA_MIN && altura <= ALTURA_MAX))) f.altura = altura;
@@ -93,7 +97,7 @@ export function serializeFiltros(f: Filtros): string {
   q.set('ingreso', String(Math.max(0, Math.round(f.ingreso))));
   q.set('moneda', f.moneda);
   q.set('vivienda', f.vivienda ? '1' : '0');
-  q.set('auto', f.auto ? '1' : '0');
+  q.set('auto', f.auto);
   q.set('altura', String(f.altura));
   q.set('hijos', f.hijos);
   return q.toString().replace(/%2C/g, ',');
