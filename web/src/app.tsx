@@ -3,6 +3,7 @@ import { MUY_APROXIMADO, sexoPlural, titular } from './lib/textos';
 import { Compartir } from './components/Compartir';
 import { Filtros } from './components/Filtros';
 import { Resultado } from './components/Resultado';
+import { YAhoraQue } from './components/YAhoraQue';
 import { cargarData } from './lib/data';
 import { formatMes } from './lib/format';
 import { estimate } from './lib/estimate';
@@ -74,6 +75,7 @@ export function App() {
             <div ref={refResultado} id="resultado">
               <Resultado resultado={estado.resultado} filtros={estado.filtros} data={estado.data} />
             </div>
+            <YAhoraQue filtros={estado.filtros} />
             <Compartir resultado={estado.resultado} filtros={estado.filtros} data={estado.data} />
           </div>
         </div>

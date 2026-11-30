@@ -40,22 +40,29 @@ export const MUY_APROXIMADO = 'Número muy aproximado';
 export type NivelCompetencia = 'baja' | 'media' | 'alta' | 'muy alta';
 
 export interface Competencia {
-  puntos: number; // 0..9
+  puntos: number;
   nivel: NivelCompetencia;
   barras: 1 | 2 | 3 | 4;
   texto: string;
 }
 
 /**
- * Puntos por filtros "buenos" (lo que mucha gente también quiere):
- * ingreso >0 / ≥ $3 M / ≥ $5 M → 1/2/3; altura >0 / ≥ 1,80 / ≥ 1,90 → 1/2/3;
- * auto de cualquier año hasta desde 2016 → 1, desde 2021 → 2; casa propia y sin hijos → 1 c/u.
+ * Puntos por filtros "buenos" (lo que mucha gente también quiere). Criterio editorial, no un dato.
+ * Buscando varones: ingreso >0 / ≥ $3 M / ≥ $5 M → 1/2/3; altura >0 / ≥ 1,80 / ≥ 1,90 → 1/2/3; la edad no suma.
+ * Buscando mujeres: la edad pesa más (edad máxima del rango ≤ 25 / ≤ 30 / ≤ 35 → 3/2/1); ingreso y altura → 1 como máximo.
+ * En ambos: auto de cualquier año hasta desde 2016 → 1, desde 2021 → 2; casa propia y sin hijos → 1 c/u.
  */
 export function puntosCompetencia(f: Filtros): number {
-  const ingreso = f.ingreso >= 5_000_000 ? 3 : f.ingreso >= 3_000_000 ? 2 : f.ingreso > 0 ? 1 : 0;
-  const altura = f.altura >= 190 ? 3 : f.altura >= 180 ? 2 : f.altura > 0 ? 1 : 0;
+  const buscaMujer = f.sexo === 2;
+  const ingreso = buscaMujer
+    ? (f.ingreso > 0 ? 1 : 0)
+    : f.ingreso >= 5_000_000 ? 3 : f.ingreso >= 3_000_000 ? 2 : f.ingreso > 0 ? 1 : 0;
+  const altura = buscaMujer
+    ? (f.altura > 0 ? 1 : 0)
+    : f.altura >= 190 ? 3 : f.altura >= 180 ? 2 : f.altura > 0 ? 1 : 0;
+  const edad = buscaMujer ? (f.edadMax <= 25 ? 3 : f.edadMax <= 30 ? 2 : f.edadMax <= 35 ? 1 : 0) : 0;
   const auto = f.auto === '2021' ? 2 : f.auto !== 'no' ? 1 : 0;
-  return ingreso + altura + auto + (f.vivienda ? 1 : 0) + (f.hijos === 'sin' ? 1 : 0);
+  return ingreso + altura + edad + auto + (f.vivienda ? 1 : 0) + (f.hijos === 'sin' ? 1 : 0);
 }
 
 /**
